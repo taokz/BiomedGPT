@@ -14,3 +14,27 @@ We provide links to download the raw datasets in our paper (the **Data Availabil
 - Before preprocessing the VQA-RAD dataset, it's necessary to inspect the data and search for any instances of `\t`. These instances might cause issues and it's recommended to manually remove them. For instance, changing instances like `slee\t n` to `sleen`. Neglecting this step and proceeding with preprocessing could lead to errors during training.
 - For preprocessing the `MedMNIST` dataset, the following steps are employed: First, the `.npy` files are converted to `.png` images using the command `python medmnist.py --mode 0`. Subsequently, these `.png` images are converted into a `.tsv` file using the command `--mode 1`.
 - For pretraining, we provide sample codes for preprocessing image infilling, text-only, captioning, and vqa, respectively. You can process any data you want via following the logic, and remember to concatenate captioning and vqa datasets as `vision_language.tsv`. Shuffling is a good choice for pretraining, e.g., `shuf -o your_file.tsv your_file.tsv`.
+
+## Candidate Answer Files (`*.pkl`)
+Closed-set tasks (VQA, image classification) constrain the output to a list of candidate answers given by a
+pickled Python dictionary that maps each answer string to an id: `{answer: id}`, e.g. `{'yes': 0, 'no': 1}`
+(VQA-RAD) or `{'malignant': '0', 'normal, benign': '1'}` (BreastMNIST). Only the keys are used (they become the
+constraint trie in training and inference), so the ids can be integers or strings and just need to be unique. Each dataset has
+its own file, passed as `ans2label_file` in the scripts (e.g. `datasets/finetuning/vqa-rad/trainval_ans2label.pkl`,
+`datasets/finetuning/MedMNIST/bloodmnist_class2label.pkl`).
+
+The keys must be exactly the answer strings of the tsv files (the class names for classification, not the label
+indices). For your own dataset, build the file from the answers of the training and validation splits, e.g. for a
+classification tsv with the class name in the third column:
+
+```python
+import pickle
+
+answers = []
+for split in ("train", "val"):
+    for line in open(f"my_dataset_{split}.tsv", encoding="utf-8"):
+        name = line.rstrip("\n").split("\t")[2]
+        if name not in answers:
+            answers.append(name)
+pickle.dump({name: i for i, name in enumerate(answers)}, open("my_dataset_class2label.pkl", "wb"))
+```

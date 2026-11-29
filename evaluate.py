@@ -20,6 +20,9 @@ from utils import checkpoint_utils
 from utils.eval_utils import eval_step, merge_results
 from utils.zero_shot_utils import zero_shot_step
 
+# tasks that zero_shot_step can evaluate
+ZERO_SHOT_TASKS = {"vqa_gen", "refcoco", "snli_ve"}
+
 logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
@@ -63,6 +66,23 @@ def main(cfg: DictConfig, **kwargs):
         overrides['val_inference_type'] = "beamsearch" if kwargs['beam_search_vqa_eval'] else "allcand"
 
     logger.info("loading model(s) from {}".format(cfg.common_eval.path))
+    paths = utils.split_paths(cfg.common_eval.path)
+    state = None
+    if not kwargs["zero_shot"] and len(paths) == 1:
+        # A pretrained checkpoint stores the pretraining task (unify_task), whose data paths only exist on the
+        # machine it was trained on. It can only be evaluated zero-shot, on the task given on the command line.
+        state = checkpoint_utils.load_checkpoint_to_cpu(paths[0], overrides)
+        saved_task = state["cfg"]["task"]["_name"] if state.get("cfg") is not None else None
+        if saved_task == "unify_task":
+            if cfg.task._name not in ZERO_SHOT_TASKS:
+                raise ValueError(
+                    "{} is a pretrained checkpoint, which can be evaluated zero-shot only on the {} tasks; "
+                    "fine-tune it first to evaluate it on the {} task.".format(
+                        paths[0], ", ".join(sorted(ZERO_SHOT_TASKS)), cfg.task._name
+                    )
+                )
+            logger.info("{} is a pretrained checkpoint: evaluating it zero-shot (--zero-shot)".format(paths[0]))
+            kwargs["zero_shot"] = True
     if kwargs["zero_shot"]:
         # In zero-shot mode the task is built from the command line, not from the checkpoint, so settings given
         # through --model-overrides (bpe_dir, selected_cols, ans2label_file, ...) must be applied to cfg.task as well;
@@ -76,20 +96,22 @@ def main(cfg: DictConfig, **kwargs):
                 cfg.task.prompt_type = "none"
         task = tasks.setup_task(cfg.task)
         models, saved_cfg = checkpoint_utils.load_model_ensemble(
-            utils.split_paths(cfg.common_eval.path),
+            paths,
             arg_overrides=overrides,
             task=task,
             suffix=cfg.checkpoint.checkpoint_suffix,
             strict=(cfg.checkpoint.checkpoint_shard_count == 1),
             num_shards=cfg.checkpoint.checkpoint_shard_count,
+            state=state,
         )
     else:
         models, saved_cfg, task = checkpoint_utils.load_model_ensemble_and_task(
-            utils.split_paths(cfg.common_eval.path),
+            paths,
             arg_overrides=overrides,
             suffix=cfg.checkpoint.checkpoint_suffix,
             strict=(cfg.checkpoint.checkpoint_shard_count == 1),
             num_shards=cfg.checkpoint.checkpoint_shard_count,
+            state=state,
         )
 
     # loading the dataset should happen after the checkpoint has been loaded so we can give it the saved task config

@@ -94,6 +94,12 @@ class UnifyTask(OFATask):
     def __init__(self, cfg: UnifyConfig, src_dict, tgt_dict):
         super().__init__(cfg, src_dict, tgt_dict)
 
+        if not self.cfg.neg_sample_dir or not os.path.isdir(self.cfg.neg_sample_dir):
+            raise FileNotFoundError(
+                "neg_sample_dir ({}) must be a directory with type2ans.json, object.txt and all_captions.txt, the "
+                "negative samples used for pretraining (negative_sample/ in OFA's pretrain_data_examples.zip, see "
+                "datasets.md).".format(self.cfg.neg_sample_dir))
+
         self.type2ans_dict = json.load(open(os.path.join(self.cfg.neg_sample_dir, 'type2ans.json')))
         self.ans2type_dict = {}
         for type, answer_list in self.type2ans_dict.items():

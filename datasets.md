@@ -50,3 +50,13 @@ cd scripts/caption
 python build_cider_df.py --tsv ../../datasets/finetuning/my_dataset/train.tsv \
     --out ../../datasets/finetuning/word_freq/my-dataset-words.p
 ```
+
+## Negative Samples for Pretraining (`--neg-sample-dir`)
+Pretraining (`unify_task`) samples negative captions and answers for the image-text matching and answer
+verification objectives from three files: `type2ans.json`, `object.txt` and `all_captions.txt`. They are the
+`negative_sample/` folder of OFA's example pretraining data
+([pretrain_data_examples.zip](https://ofa-beijing.oss-cn-beijing.aliyuncs.com/datasets/pretrain_data/pretrain_data_examples.zip));
+extract it and pass the folder with `--neg-sample-dir`.
+
+These files are not needed for evaluation: `evaluate.py` evaluates a pretrained checkpoint zero-shot on the task
+given with `--task` (VQA, visual grounding or visual entailment), as with `--zero-shot`.

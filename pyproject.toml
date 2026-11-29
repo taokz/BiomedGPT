@@ -1,0 +1,39 @@
+# Packaging for the fairseq-free inference package `biomedgpt/` only (pip install git+https://github.com/taokz/BiomedGPT).
+# The fairseq training / evaluation code keeps its own setup: see README "Installation" (requirements.txt).
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "biomedgpt"
+version = "1.0.0"
+description = "BiomedGPT inference without fairseq: PyTorch model, Hugging Face transformers classes, checkpoint converter"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = [
+    "torch>=2.1",
+    "numpy",
+    "pillow",
+    "regex",
+    "safetensors>=0.4",
+    "transformers>=4.46",
+    "tokenizers>=0.20",
+    "huggingface_hub",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "torchvision"]
+
+[tool.setuptools.packages.find]
+include = ["biomedgpt*"]
+
+[tool.setuptools.package-data]
+biomedgpt = ["assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+filterwarnings = ["ignore::UserWarning:torch.functional"]

@@ -13,6 +13,9 @@ split=$1
 data_dir=../../datasets/finetuning/vqa-rad
 data=${data_dir}/test.tsv
 
+# beam size for zero-shot generation (can be overridden from the environment)
+beam_size=${beam_size:-1}
+
 declare -a Scale=('tiny' 'medium' 'base')
 
 for scale in ${Scale[@]}; do

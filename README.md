@@ -70,6 +70,20 @@ BiomedGPT uses the OFA encoder-decoder architecture with the NormFormer options 
 (`--scale-attn --scale-fc --scale-heads`) and its own vocabulary, which is why the OFA classes of the
 transformers fork could load its weights. The `biomedgpt` package implements exactly this configuration.
 
+### Image embeddings
+
+```python
+from biomedgpt.embeddings import ImageEmbedder, aggregate_slices
+
+embedder = ImageEmbedder(model.core, patch_image_size=384)   # the model loaded above
+image_emb = embedder.embed_images([image1, image2])           # (N, 768), L2-normalised
+volume_emb = aggregate_slices(embedder.embed_images(slices))  # one vector per 3D volume (median over slices)
+```
+
+An image embedding is the final encoder output averaged over the image patches. Use it for image-image retrieval or
+as features for a classifier: BiomedGPT was not trained contrastively, so image and text embeddings are not aligned
+and their similarity is not meaningful.
+
 ## Checkpoints
 We provid pretrained checkpoints of BiomedGPT (<a href="https://www.dropbox.com/sh/cu2r5zkj2r0e6zu/AADZ-KHn-emsICawm9CM4MqVa?dl=0">Dropbox</a>), which can be put in the `scripts/` folder for further development. For finetuned checkpoints, please refer to [checkpoints.md](checkpoints.md). 
 

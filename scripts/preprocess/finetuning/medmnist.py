@@ -318,7 +318,7 @@ elif args.mode == 1:
     val_data_name = ''
     test_data_name = ''
     path_of_the_directory = '../../../datasets/MedMNIST/2d'
-    save_path_of_the_directory = '.../../../datasets/finetuning/MedMNIST'
+    save_path_of_the_directory = '../../../datasets/finetuning/MedMNIST'
     if not os.path.exists(save_path_of_the_directory):
         os.mkdir(save_path_of_the_directory)
         print("The MedMNIST directory is created!")

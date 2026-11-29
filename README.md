@@ -9,15 +9,9 @@ This source code is licensed under the Apache 2.0 license found in the LICENSE f
 *A Generalist Vision-Language Foundation Model for Diverse Biomedical Tasks.* [![Arxiv](https://img.shields.io/badge/arXiv-2305.17100-B21A1B)](https://arxiv.org/abs/2305.17100
 )
 
-[![PWC](https://img.shields.io/endpoint.svg?url=https://paperswithcode.com/badge/biomedgpt-a-unified-and-generalist-biomedical/medical-visual-question-answering-on-vqa)](https://paperswithcode.com/sota/medical-visual-question-answering-on-vqa?p=biomedgpt-a-unified-and-generalist-biomedical)
-[![PWC](https://img.shields.io/endpoint.svg?url=https://paperswithcode.com/badge/biomedgpt-a-unified-and-generalist-biomedical/medical-visual-question-answering-on-pathvqa)](https://paperswithcode.com/sota/medical-visual-question-answering-on-pathvqa?p=biomedgpt-a-unified-and-generalist-biomedical)
-[![PWC](https://img.shields.io/endpoint.svg?url=https://paperswithcode.com/badge/biomedgpt-a-unified-and-generalist-biomedical/image-captioning-on-iu-x-ray)](https://paperswithcode.com/sota/image-captioning-on-iu-x-ray?p=biomedgpt-a-unified-and-generalist-biomedical)
-[![PWC](https://img.shields.io/endpoint.svg?url=https://paperswithcode.com/badge/biomedgpt-a-unified-and-generalist-biomedical/text-summarization-on-meqsum)](https://paperswithcode.com/sota/text-summarization-on-meqsum?p=biomedgpt-a-unified-and-generalist-biomedical)
-[![PWC](https://img.shields.io/endpoint.svg?url=https://paperswithcode.com/badge/biomedgpt-a-unified-and-generalist-biomedical/natural-language-inference-on-mednli)](https://paperswithcode.com/sota/natural-language-inference-on-mednli?p=biomedgpt-a-unified-and-generalist-biomedical)
-
 **BiomedGPT** is pre-trained and fine-tuned with multi-modal & multi-task biomedical datasets. Details of used datasets are shown in [datasets.md](datasets.md). If you have any questions, feel free to contact us or post issues. 
 
-- **[2025/07/07]** Released larger-scale checkpoints—up to 5× larger (930M parameters)—including stronger *large* and *xlarge* pre-trained models. [[ckpt](https://www.dropbox.com/sh/cu2r5zkj2r0e6zu/AADZ-KHn-emsICawm9CM4MqVa?dl=0)] [[technical report](https://arxiv.org/pdf/2505.17436)]
+- **[2025/07/07]** Released larger-scale checkpoints—up to 5× larger (930M parameters)—including stronger *large* and *xlarge* pre-trained models. [[ckpt](https://www.dropbox.com/sh/cu2r5zkj2r0e6zu/AADZ-KHn-emsICawm9CM4MqVa?dl=0)] [[technical report](https://www.sciencedirect.com/science/article/pii/S1532046425001753)]
 
 ## Installation (Linux)
 
@@ -90,9 +84,9 @@ We provide the run scripts of fine-tuning and inference. There will be log files
 <pre>
 cd scripts/vqa
 # for fine-tuning
-bash train_vqa_rad_beam.sh
+bash train_vqa_rad_beam_scale.sh
 # for inference using fine-tuned weights
-bash evaluate_vqa_rad_beam.sh
+bash evaluate_vqa_rad_beam_scale.sh
 # for zero-shot inference using instruction-tuned weights
 bash evaluate_vqa_rad_unconstrained.sh
 </pre>
@@ -155,16 +149,23 @@ If you use BiomedGPT model or our code for publications, please cite 🤗:
   title={A generalist vision--language foundation model for diverse biomedical tasks},
   author={Zhang, Kai and Zhou, Rong and Adhikarla, Eashan and Yan, Zhiling and Liu, Yixin and Yu, Jun and Liu, Zhengliang and Chen, Xun and Davison, Brian D and Ren, Hui and others},
   journal={Nature Medicine},
-  pages={1--13},
+  volume={30},
+  number={11},
+  pages={3129--3141},
   year={2024},
-  publisher={Nature Publishing Group US New York}
+  publisher={Nature Publishing Group US New York},
+  doi={10.1038/s41591-024-03185-2}
 }
 
 @article{peng2025scaling,
   title={Scaling Up Biomedical Vision-Language Models: Fine-Tuning, Instruction Tuning, and Multi-Modal Learning},
   author={Peng, Cheng and Zhang, Kai and Lyu, Mengxian and Liu, Hongfang and Sun, Lichao and Wu, Yonghui},
-  journal={arXiv preprint arXiv:2505.17436},
-  year={2025}
+  journal={Journal of Biomedical Informatics},
+  volume={171},
+  pages={104946},
+  year={2025},
+  publisher={Elsevier},
+  doi={10.1016/j.jbi.2025.104946}
 }
 ```
 <br></br>

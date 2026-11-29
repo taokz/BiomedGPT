@@ -134,8 +134,10 @@ def main(cfg: DictConfig, **kwargs):
     generator = task.build_generator(models, cfg.generation)
 
     results = []
-    score_sum = torch.FloatTensor([0]).cuda()
-    score_cnt = torch.FloatTensor([0]).cuda()
+    score_sum = torch.FloatTensor([0])
+    score_cnt = torch.FloatTensor([0])
+    if use_cuda:
+        score_sum, score_cnt = score_sum.cuda(), score_cnt.cuda()
     for sample in progress:
         if "net_input" not in sample:
             continue

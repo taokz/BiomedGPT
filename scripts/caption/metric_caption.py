@@ -9,8 +9,15 @@ from pycocoevalcap.rouge.rouge import Rouge
 from pycocoevalcap.cider.cider import Cider
 import logging
 import warnings
-from pandas.core.common import SettingWithCopyWarning
-warnings.simplefilter(action='ignore', category=SettingWithCopyWarning)
+try:  # pandas 1.5 - 2.x
+    from pandas.errors import SettingWithCopyWarning
+except ImportError:
+    try:  # pandas < 1.5
+        from pandas.core.common import SettingWithCopyWarning
+    except ImportError:  # pandas >= 3 (copy-on-write) no longer has this warning
+        SettingWithCopyWarning = None
+if SettingWithCopyWarning is not None:
+    warnings.simplefilter(action='ignore', category=SettingWithCopyWarning)
 
 
 def _bioclean(caption):

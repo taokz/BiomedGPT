@@ -38,3 +38,15 @@ for split in ("train", "val"):
             answers.append(name)
 pickle.dump({name: i for i, name in enumerate(answers)}, open("my_dataset_class2label.pkl", "wb"))
 ```
+
+## CIDEr Document Frequencies (`word_freq/*.p`)
+Caption validation (`--eval-cider-cached-tokens`) uses pre-computed CIDEr-D document frequencies. Build them for a
+new dataset with `scripts/caption/build_cider_df.py` and pass the file to `--eval-cider-cached-tokens`. Build
+it from the training captions only, so that test captions do not influence validation (as for COCO's
+`coco-train-words.p`):
+
+```bash
+cd scripts/caption
+python build_cider_df.py --tsv ../../datasets/finetuning/my_dataset/train.tsv \
+    --out ../../datasets/finetuning/word_freq/my-dataset-words.p
+```

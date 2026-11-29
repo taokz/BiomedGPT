@@ -13,7 +13,7 @@ This source code is licensed under the Apache 2.0 license found in the LICENSE f
 
 - **[2025/07/07]** Released larger-scale checkpoints—up to 5× larger (930M parameters)—including stronger *large* and *xlarge* pre-trained models. [[ckpt](https://www.dropbox.com/sh/cu2r5zkj2r0e6zu/AADZ-KHn-emsICawm9CM4MqVa?dl=0)] [[technical report](https://www.sciencedirect.com/science/article/pii/S1532046425001753)]
 
-## Installation (Linux)
+## Installation (fairseq, Linux)
 
 1. Clone this repository and navigate to the BiomedGPT folder
 ```bash
@@ -32,16 +32,48 @@ pip install -r requirements.txt
 packages need to be downgraded afterwards. pip 24.1 or later refuses to install omegaconf 2.0.6, hence `pip==24.0`.
 For a CPU-only machine, add `--extra-index-url https://download.pytorch.org/whl/cpu` to the last command.
 
-### Quick Start with Huggingface's transformers
+### Quick start without fairseq (Hugging Face `transformers`)
 
-Please check out this [Colab notebook](https://colab.research.google.com/drive/1AMG-OwmDpnu24a9ZvCNvZi3BZwb3nSfS?usp=sharing) for Fairseq-free inference. 
+The `biomedgpt` package in this repository runs BiomedGPT in plain PyTorch through the standard `transformers` classes.
+It needs no fairseq and no OFA fork, and works with Python 3.10+, `transformers` 4.46+ / 5.x and CPU or GPU.
 
-**Warning:** Extensive experiments using transformers have not been conducted, so we cannot confirm whether the results from transformers and fairseq are fully aligned.
+```bash
+pip install "git+https://github.com/taokz/BiomedGPT.git"
+# convert once: from the Hugging Face Hub, or from any fairseq checkpoint (.pt) of this repository
+python -m biomedgpt.convert --hf PanaceaAI/BiomedGPT-Base-Pretrained --out checkpoints/biomedgpt-base
+python -m biomedgpt.convert --fairseq vqa_rad.pt --out checkpoints/biomedgpt-base-vqa-rad --trust-pickle
+```
+
+```python
+import biomedgpt.hf  # registers BiomedGPT with the transformers Auto* classes
+from PIL import Image
+from transformers import AutoModelForSeq2SeqLM, AutoProcessor
+
+image = Image.open("example.jpg")
+model = AutoModelForSeq2SeqLM.from_pretrained("checkpoints/biomedgpt-base").eval()
+processor = AutoProcessor.from_pretrained("checkpoints/biomedgpt-base")
+inputs = processor(images=image, text="<VQA> What modality is used to take this image?")
+out = model.generate(**inputs, num_beams=1, normalize_scores=False, max_new_tokens=16)
+# fine-tuned VQA checkpoints force the question as decoder prompt: pass prefix_len (see the notebook)
+processor.post_process_generation(out, task="<VQA>")
+```
+
+Examples (free-form and closed-set VQA, captioning, batches): [Colab notebook](https://colab.research.google.com/github/taokz/BiomedGPT/blob/main/examples/biomedgpt_hf_inference.ipynb).
+
+The results match the fairseq code: `tests/test_equivalence.py` compares encoder states, logits and beam-search outputs
+with `models/ofa` and `models/sequence_generator.py`, and `tests/test_real_weights.py` does the same with released
+weights (`pip install -e ".[test]" && pytest`). Preprocessing follows the original datasets (question normalisation,
+prompts, and the resolution the checkpoint was trained at: 384 px for the pretrained checkpoints). The weights of
+`PanaceaAI/BiomedGPT-Base-Pretrained` are identical to `biomedgpt_base.pt`.
+
+BiomedGPT uses the OFA encoder-decoder architecture with the NormFormer options of the training scripts
+(`--scale-attn --scale-fc --scale-heads`) and its own vocabulary, which is why the OFA classes of the
+transformers fork could load its weights. The `biomedgpt` package implements exactly this configuration.
 
 ## Checkpoints
 We provid pretrained checkpoints of BiomedGPT (<a href="https://www.dropbox.com/sh/cu2r5zkj2r0e6zu/AADZ-KHn-emsICawm9CM4MqVa?dl=0">Dropbox</a>), which can be put in the `scripts/` folder for further development. For finetuned checkpoints, please refer to [checkpoints.md](checkpoints.md). 
 
-transformers-compatible weights are accessible through the [collection ](https://huggingface.co/collections/PanaceaAI/biomedgpt-v1-66ca7c51e378662e15178be3).
+transformers-compatible weights are accessible through the [collection](https://huggingface.co/collections/PanaceaAI/biomedgpt-v1-66ca7c51e378662e15178be3); convert them with `python -m biomedgpt.convert --hf` (see above).
 
 ### Note:
 We emphasize that BiomedGPT, including its files, code, and checkpoints, is strictly for academic research purposes. Commercial and clinical uses are strictly prohibited for three key reasons: First, BiomedGPT is based on the OFA framework, which carries a non-commercial license that we have inherited. Second, our model is not licensed for use in healthcare settings. Finally, we have not implemented sufficient security measures, and the current model cannot guarantee the accuracy required for medical diagnoses.

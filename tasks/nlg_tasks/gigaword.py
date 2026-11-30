@@ -16,7 +16,6 @@ from fairseq.data import encoders
 from tasks.ofa_task import OFATask, OFAConfig
 from data.nlg_data.summary_dataset import SummaryDataset
 from data.file_dataset import FileDataset
-from datasets import load_metric
 
 logger = logging.getLogger(__name__)
 
@@ -186,6 +185,8 @@ class GigawordTask(OFATask):
             self.sequence_generator = self.build_generator(
                 [model], Namespace(**gen_args)
             )
+            from datasets import load_metric  # only needed for --eval-rouge (datasets < 3)
+
             self.metric = load_metric('../../utils/rouge.py')
 
         return model

@@ -1,18 +1,23 @@
+# Tested with Python 3.10 and pip 24.0 (pip >= 24.1 rejects omegaconf 2.0.6), see README.
+# Versions are pinned: newer releases break the vendored fairseq (torch 2.x, numpy >= 1.24, hydra-core >= 1.1,
+# omegaconf >= 2.1) or --eval-rouge (datasets >= 3 removed load_metric).
+torch==1.13.1
+torchvision==0.14.1
+torchaudio==0.13.1
+numpy==1.23.5
+hydra-core==1.0.7
+omegaconf==2.0.6
 -e ./fairseq/
-opencv-python
-timm
+opencv-python==4.8.1.78
+timm==0.6.13
 ftfy==6.0.3
-tensorboardX==2.4.1
+tensorboardX==2.6.2.2
 pycocotools
 pycocoevalcap==1.2
-pytorch_lightning
+pytorch_lightning==1.9.5
+torchmetrics==0.11.4
 einops
-datasets
+datasets==2.19.2
+pandas==2.3.3
 rouge_score
-soundfile
-editdistance
-librosa
-python-Levenshtein
 zhconv
-pypinyin==0.47.1
-g2p_en

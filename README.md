@@ -23,10 +23,14 @@ cd BiomedGPT/
 
 2. Install required packages
 ```Shell
-conda create --name biomedgpt python=3.7.4
-python -m pip install pip==21.2.4
+conda create --name biomedgpt python=3.10
+conda activate biomedgpt
+python -m pip install pip==24.0
 pip install -r requirements.txt
 ```
+`requirements.txt` pins a tested set of versions (torch 1.13.1, numpy 1.23.5, hydra-core 1.0.7, omegaconf 2.0.6), so no
+packages need to be downgraded afterwards. pip 24.1 or later refuses to install omegaconf 2.0.6, hence `pip==24.0`.
+For a CPU-only machine, add `--extra-index-url https://download.pytorch.org/whl/cpu` to the last command.
 
 ### Quick Start with Huggingface's transformers
 

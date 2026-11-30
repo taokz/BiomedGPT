@@ -13,7 +13,7 @@ We provide links to download the raw datasets in our paper (the **Data Availabil
 ## Data Preparation Notes
 - VQA-RAD: put the `VQA_RAD Dataset Public.json` and the images (`VQA_RAD Image Folder`) of the [release](https://osf.io/89kps/) in `datasets/data_RAD/` and `datasets/data_RAD/images/`, then run `python vqa_rad.py` in `scripts/preprocess/finetuning/`. It writes `train.tsv`, `val.tsv` (held out from the train split), `test.tsv` and `trainval_ans2label.pkl` to `datasets/finetuning/vqa-rad/`.
 - For preprocessing the `MedMNIST` dataset, the following steps are employed: First, the `.npy` files are converted to `.png` images using the command `python medmnist.py --mode 0`. Subsequently, these `.png` images are converted into a `.tsv` file using the command `--mode 1`.
-- For pretraining, we provide sample codes for preprocessing image infilling, text-only, captioning, and vqa, respectively. You can process any data you want via following the logic, and remember to concatenate captioning and vqa datasets as `vision_language.tsv`. Shuffling is a good choice for pretraining, e.g., `shuf -o your_file.tsv your_file.tsv`.
+- For pretraining, we provide sample codes for preprocessing image infilling, text-only, captioning, and vqa, respectively. You can process any data you want via following the logic, and remember to concatenate captioning and vqa datasets as `vision_language.tsv`. Shuffling is a good choice for pretraining, e.g., `shuf -o your_file.tsv your_file.tsv`. Pretraining reads four files in `datasets/pretraining/`: `vision_language.tsv`, `text.tsv`, `image.tsv` and `detection.tsv`.
 
 ## Candidate Answer Files (`*.pkl`)
 Closed-set tasks (VQA, image classification) constrain the output to a list of candidate answers given by a

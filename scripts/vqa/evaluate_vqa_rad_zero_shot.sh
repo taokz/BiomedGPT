@@ -38,6 +38,11 @@ for scale in ${Scale[@]}; do
         --path=${path} \
         --user-dir=${user_dir} \
         --task=vqa_gen \
+        --bpe-dir=${bpe_dir} \
+        --selected-cols=${selected_cols} \
+        --patch-image-size=${patch_image_size} \
+        --ans2label-file=${ans2label_file} \
+        --prompt-type=none \
         --batch-size=64 \
         --log-format=simple --log-interval=100 \
         --seed=7 \

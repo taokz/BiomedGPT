@@ -14,7 +14,7 @@ from fairseq import distributed_utils, options, tasks, utils
 from fairseq.dataclass.utils import convert_namespace_to_omegaconf
 from fairseq.logging import progress_bar
 from fairseq.utils import reset_logging
-from omegaconf import DictConfig
+from omegaconf import DictConfig, open_dict
 
 from utils import checkpoint_utils
 from utils.eval_utils import eval_step, merge_results
@@ -64,6 +64,16 @@ def main(cfg: DictConfig, **kwargs):
 
     logger.info("loading model(s) from {}".format(cfg.common_eval.path))
     if kwargs["zero_shot"]:
+        # In zero-shot mode the task is built from the command line, not from the checkpoint, so settings given
+        # through --model-overrides (bpe_dir, selected_cols, ans2label_file, ...) must be applied to cfg.task as well;
+        # otherwise bpe_dir stays None and setup_task fails.
+        with open_dict(cfg.task):
+            for key, value in overrides.items():
+                if key in cfg.task:
+                    cfg.task[key] = value
+            # zero-shot decoding uses no decoder prompt (as OFA's zero-shot scripts: --prompt-type none)
+            if "prompt_type" in cfg.task and cfg.task.prompt_type is None:
+                cfg.task.prompt_type = "none"
         task = tasks.setup_task(cfg.task)
         models, saved_cfg = checkpoint_utils.load_model_ensemble(
             utils.split_paths(cfg.common_eval.path),

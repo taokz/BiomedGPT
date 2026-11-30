@@ -20,6 +20,7 @@ import re
 from typing import Any, Optional
 
 import torch
+import transformers
 from PIL import Image
 from transformers.feature_extraction_utils import BatchFeature
 from transformers.processing_utils import ProcessorMixin
@@ -40,7 +41,8 @@ POST_PROCESSING = {"grounding": "boxes", "detection": "boxes_with_labels", "regi
 
 class BiomedGPTProcessor(ProcessorMixin):
     attributes = ["image_processor", "tokenizer"]
-    image_processor_class = "AutoImageProcessor"
+    if int(transformers.__version__.split(".")[0]) < 5:  # transformers >= 5 resolves it through AutoImageProcessor
+        image_processor_class = "AutoImageProcessor"
     tokenizer_class = "AutoTokenizer"
 
     def __init__(self, image_processor=None, tokenizer=None, max_src_length: int = 128, max_tgt_length: int = 30,

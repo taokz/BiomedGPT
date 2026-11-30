@@ -28,6 +28,9 @@ from transformers import GenerationMixin, PreTrainedModel
 from transformers.cache_utils import DynamicCache, EncoderDecoderCache
 from transformers.modeling_outputs import BaseModelOutput, Seq2SeqLMOutput
 
+# transformers >= 5.24 names the generation cache `cache` (inputs and outputs) instead of `past_key_values`
+_CACHE_FIELD = "cache" if "cache" in getattr(Seq2SeqLMOutput, "__dataclass_fields__", {}) else "past_key_values"
+
 from biomedgpt.hf.configuration_biomedgpt import BiomedGPTConfig
 from biomedgpt.model import BiomedGPT as CoreBiomedGPT
 from biomedgpt.model import EncoderOutput
@@ -161,9 +164,12 @@ class BiomedGPTForConditionalGeneration(BiomedGPTPreTrainedModel, GenerationMixi
     def get_output_embeddings(self):
         return self.decoder.output_projection
 
-    def tie_weights(self, *args, **kwargs):  # noqa: D401 - signature follows transformers (recompute_mapping=...)
+    def tie_weights(self, missing_keys=None, *args, **kwargs):  # noqa: D401 - signature follows transformers
         self.decoder.embed_tokens = self.encoder.embed_tokens
         self.decoder.output_projection.weight = self.encoder.embed_tokens.weight
+        if missing_keys is not None:  # transformers >= 5: the tied copies are not missing from the checkpoint
+            for key in self._tied_weights_keys:
+                missing_keys.discard(key)
 
     def gradient_checkpointing_enable(self, gradient_checkpointing_kwargs=None):
         self.encoder.cfg.gradient_checkpointing = True
@@ -189,6 +195,8 @@ class BiomedGPTForConditionalGeneration(BiomedGPTPreTrainedModel, GenerationMixi
         elif not isinstance(encoder_outputs, BiomedGPTEncoderOutput):
             encoder_outputs = BiomedGPTEncoderOutput(**encoder_outputs)
         enc = encoder_outputs.to_core()
+        if past_key_values is None:
+            past_key_values = kwargs.pop("cache", None)
         if decoder_input_ids is None:
             if labels is None:
                 raise ValueError("decoder_input_ids or labels required")
@@ -206,8 +214,8 @@ class BiomedGPTForConditionalGeneration(BiomedGPTPreTrainedModel, GenerationMixi
             target = labels.masked_fill(labels == -100, self.config.pad_token_id)
             loss = F.cross_entropy(logits.float().view(-1, logits.size(-1)), target.view(-1),
                                    ignore_index=self.config.pad_token_id)
-        return Seq2SeqLMOutput(loss=loss, logits=logits, past_key_values=past_key_values,
-                               encoder_last_hidden_state=encoder_outputs.last_hidden_state)
+        return Seq2SeqLMOutput(loss=loss, logits=logits, encoder_last_hidden_state=encoder_outputs.last_hidden_state,
+                               **{_CACHE_FIELD: past_key_values})
 
     def shift_tokens_right(self, labels: Tensor) -> Tensor:
         """labels (… [eos], pad) -> decoder input ([bos] …): BiomedGPT convention prev_output = [bos] + target[:-1]."""
@@ -219,9 +227,10 @@ class BiomedGPTForConditionalGeneration(BiomedGPTPreTrainedModel, GenerationMixi
 
     def prepare_inputs_for_generation(self, input_ids, past_key_values=None, attention_mask=None, encoder_outputs=None,
                                       **kwargs):
-        inputs = super().prepare_inputs_for_generation(input_ids, past_key_values=past_key_values,
-                                                       attention_mask=attention_mask, encoder_outputs=encoder_outputs,
-                                                       **kwargs)
+        if past_key_values is not None:  # transformers < 5.24; newer versions pass the cache as `cache` (in kwargs)
+            kwargs["past_key_values"] = past_key_values
+        inputs = super().prepare_inputs_for_generation(input_ids, attention_mask=attention_mask,
+                                                       encoder_outputs=encoder_outputs, **kwargs)
         for key in ("patch_images", "patch_masks", "patch_images_2", "sample_patch_num"):
             inputs.pop(key, None)  # consumed by the encoder already
         return inputs

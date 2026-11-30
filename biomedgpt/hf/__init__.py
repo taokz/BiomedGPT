@@ -5,6 +5,8 @@
     processor = AutoProcessor.from_pretrained("path/or/hub-id")
 """
 
+import inspect
+
 from transformers import (
     AutoConfig,
     AutoImageProcessor,
@@ -31,7 +33,13 @@ def register(exist_ok: bool = True) -> None:
         AutoTokenizer.register(BiomedGPTConfig, tokenizer_class=BiomedGPTTokenizer, exist_ok=exist_ok)
     except TypeError:  # transformers 4.x
         AutoTokenizer.register(BiomedGPTConfig, fast_tokenizer_class=BiomedGPTTokenizer, exist_ok=exist_ok)
-    AutoImageProcessor.register(BiomedGPTConfig, slow_image_processor_class=BiomedGPTImageProcessor, exist_ok=exist_ok)
+    if "image_processor_classes" in inspect.signature(AutoImageProcessor.register).parameters:  # transformers >= 5
+        # the image processor works with PIL and torch alone, so it serves both backends
+        AutoImageProcessor.register(BiomedGPTConfig, exist_ok=exist_ok, image_processor_classes={
+            "torchvision": BiomedGPTImageProcessor, "pil": BiomedGPTImageProcessor})
+    else:
+        AutoImageProcessor.register(BiomedGPTConfig, slow_image_processor_class=BiomedGPTImageProcessor,
+                                    exist_ok=exist_ok)
     AutoProcessor.register(BiomedGPTConfig, BiomedGPTProcessor, exist_ok=exist_ok)
 
 

@@ -27,6 +27,7 @@ question answering, image captioning, text summarization, natural language infer
 > of OFA, it is not licensed for use in healthcare, and it cannot guarantee the accuracy required for medical diagnosis.
 
 - **[2025/07/07]** Released larger-scale checkpoints—up to 5× larger (930M parameters)—including stronger *large* and *xlarge* pre-trained models. [[ckpt](https://www.dropbox.com/sh/cu2r5zkj2r0e6zu/AADZ-KHn-emsICawm9CM4MqVa?dl=0)] [[technical report](https://www.sciencedirect.com/science/article/pii/S1532046425001753)]
+- **[2026/03]** Released **MedGPT-oss**, an open-weight 20B vision-language model for biomedicine. [[paper](https://arxiv.org/abs/2603.00842)] [[model](https://huggingface.co/UFNLP/MedGPT-oss)]
 
 ## Quick start
 

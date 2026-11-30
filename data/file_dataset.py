@@ -36,6 +36,8 @@ class FileDataset:
             self.slice_count = 1
         self.cached_index = cached_index
         self._init_seek_index()
+        if self.total_row_count == 0:
+            raise ValueError("The local datafile {} is empty.".format(self.file_path))
         self._reader = self._get_reader()
         print("file {} slice_id {} row count {} total row count {}".format(
             self.file_path, self.slice_id, self.row_count, self.total_row_count)
@@ -92,7 +94,8 @@ class FileDataset:
             self.data_cnt = offset
 
     def __del__(self):
-        self._reader.close()
+        if hasattr(self, "_reader"):
+            self._reader.close()
 
     def __len__(self):
         return self.row_count

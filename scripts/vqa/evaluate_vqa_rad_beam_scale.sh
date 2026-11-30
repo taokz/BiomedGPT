@@ -10,9 +10,9 @@ bpe_dir=../../utils/BPE
 # val or test
 split=$1
 
-data_dir=../../datasets/finetuning/VQA-RAD
+data_dir=../../datasets/finetuning/vqa-rad
 data=${data_dir}/test.tsv
-ans2label_file=${data_dir}/trainval_ans2label_pubmedclip.pkl
+ans2label_file=${data_dir}/trainval_ans2label.pkl
 
 declare -a Scale=('tiny' 'medium' 'base')
 

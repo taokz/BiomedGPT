@@ -1,89 +1,99 @@
-import os
-from PIL import Image
-from io import BytesIO
+"""Convert VQA-RAD (https://osf.io/89kps/) into the tsv files used by scripts/vqa/*vqa_rad*.sh.
+
+Expected input (paths relative to this folder):
+    ../../../datasets/data_RAD/trainset.json, testset.json   questions of the train and test splits
+    ../../../datasets/data_RAD/images/                       the images ("VQA_RAD Image Folder" of the release)
+If trainset.json / testset.json are missing, the official "VQA_RAD Dataset Public.json" in data_RAD/ is split by its
+phrase_type field: test_freeform and test_para form the test split (451 questions).
+
+Output in ../../../datasets/finetuning/vqa-rad/:
+    train.tsv, val.tsv   the train split, of which --val-ratio is held out for validation (random, --seed)
+    test.tsv             the test split
+    trainval_ans2label.pkl   {answer: id} over the answers of all splits
+Each tsv row: question_id, image_id, question, 1|!+answer, organ, base64 image.
+"""
+import argparse
 import base64
-import pickle
 import json
+import os
+import pickle
+import random
+from io import BytesIO
+
+from PIL import Image
 
 qa_dir = '../../../datasets/data_RAD'
 img_dir = '../../../datasets/data_RAD/images'
-output_dir = '../../../datasets/finetuning/VQA-RAD'
+output_dir = '../../../datasets/finetuning/vqa-rad'
 
 
-if not os.path.exists(output_dir):
-	os.mkdir(output_dir)
+def clean(text):
+    """Lowercase; tabs (present in a few questions and answers) become spaces, as in the released files."""
+    return " ".join(str(text).replace('\t', ' ').lower().split())
 
-def extraction(mode=None):
-	ans2label = {}
-	label_idx = 0
-	total = 0
-	ans2label_file = os.path.join(output_dir, 'trainval_ans2label_pubmedclip.pkl')
-	for mode in ['train_val', 'test']:
-		if mode == 'train_val':
-			path = os.path.join(qa_dir, 'trainset.json')
-			# ans2label_file = os.path.join(output_dir, 'trainval_ans2label.pkl')
-		elif mode == 'test':
-			path = os.path.join(qa_dir, 'testset.json')
 
-		output_file_name = os.path.join(output_dir, mode+'.tsv')
-		index = 0
+def load_splits():
+    train_path, test_path = os.path.join(qa_dir, 'trainset.json'), os.path.join(qa_dir, 'testset.json')
+    if os.path.exists(train_path) and os.path.exists(test_path):
+        return json.load(open(train_path)), json.load(open(test_path))
+    public = os.path.join(qa_dir, 'VQA_RAD Dataset Public.json')
+    if not os.path.exists(public):
+        raise FileNotFoundError(f"put trainset.json and testset.json, or 'VQA_RAD Dataset Public.json', in {qa_dir}")
+    data = json.load(open(public))
+    return ([q for q in data if not q['phrase_type'].startswith('test')],
+            [q for q in data if q['phrase_type'].startswith('test')])
 
-		with open(output_file_name, 'w') as out:
-			with open(path, "rb") as input_file:
-				data = json.load(input_file)
-			
-			for item in data:
-				img_id = item['image_name'][:-4]
-				question_id = str(item['qid'])
-				question = item['question'].replace('\t', '').lower().strip()
-				ans = str(item['answer']).replace('\t', '').lower().strip()
-				confident_ans = '1|!+' + ans
-				object_name = item['image_organ'].replace('\t', '').lower()
 
-				# image string64base 
-				try:
-					img_path = os.path.join(img_dir, img_id + '.jpg')
-					# print(img_path)
-					img = Image.open(img_path)
-					img_buffer = BytesIO()
-					img.save(img_buffer, format=img.format)
-					byte_data = img_buffer.getvalue()
-					base64_str = base64.b64encode(byte_data)
-					base64_str = base64_str.decode("utf-8")
-					# base64_str = base64.urlsafe_b64encode(byte_data).decode("utf-8") # bytes 
-					
-					# question_id, image_id, question, answer (with confidence), predicted object labels (from data), image (base64 string)
-					out.write(question_id + '\t' + img_id + '\t' + question + '\t' + confident_ans + '\t' + object_name + '\t' + base64_str + '\n')
-					index += 1
-					
-					# if mode == 'train_val':
-					if ans not in ans2label.keys():
-						print("add answer '{}' into the ans2label dic. Now we have {} answers.".format(ans, len(ans2label)))
-						ans2label[ans] = int(label_idx)
-						label_idx += 1
-				except Exception as e:
-					continue
-				
-				if index% 100 == 0:
-					print("finish '{}' instance {}".format(mode, index))
-			
-		print("Completed! totally {} '{}' instances".format(index, mode))
-		total += index
+def encode_image(img_id):
+    img = Image.open(os.path.join(img_dir, img_id + '.jpg'))
+    buffer = BytesIO()
+    img.save(buffer, format=img.format)
+    return base64.b64encode(buffer.getvalue()).decode("utf-8")
 
-		if mode == 'test': # follow pubmedclip
-			with open(ans2label_file, 'wb') as f:
-				pickle.dump(ans2label, f)
 
-	return total
+def write(name, items):
+    rows, missing = 0, []
+    with open(os.path.join(output_dir, name), 'w') as out:
+        for item in items:
+            img_id = item['image_name'][:-4]
+            try:
+                image = encode_image(img_id)
+            except FileNotFoundError:
+                missing.append(img_id)
+                continue
+            out.write('\t'.join([str(item['qid']), img_id, clean(item['question']), '1|!+' + clean(item['answer']),
+                                 clean(item['image_organ']), image]) + '\n')
+            rows += 1
+    if missing:
+        print(f"warning: {len(missing)} questions of {name} skipped, image not found in {img_dir} "
+              f"(e.g. {missing[0]}.jpg)")
+    if rows == 0:
+        raise FileNotFoundError(f"no image found in {img_dir}: put the images of the release there")
+    print(f"{name}: {rows} questions")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--val-ratio', type=float, default=0.1, help='part of the train split held out for validation')
+    parser.add_argument('--seed', type=int, default=7)
+    args = parser.parse_args()
+
+    os.makedirs(output_dir, exist_ok=True)
+    train, test = load_splits()
+    ans2label = {}
+    for item in train + test:
+        ans2label.setdefault(clean(item['answer']), len(ans2label))
+    with open(os.path.join(output_dir, 'trainval_ans2label.pkl'), 'wb') as f:
+        pickle.dump(ans2label, f)
+    print(f"trainval_ans2label.pkl: {len(ans2label)} answers")
+
+    shuffled = train[:]
+    random.Random(args.seed).shuffle(shuffled)
+    n_val = int(round(len(shuffled) * args.val_ratio))
+    write('train.tsv', shuffled[n_val:])
+    write('val.tsv', shuffled[:n_val])
+    write('test.tsv', test)
+
 
 if __name__ == '__main__':
-	# total = 0
-	# for mode in ['train_val', 'test']:
-	#for mode in ['test']:
-		# total += extraction(mode)
-	mode = None
-	total = extraction(mode)
-	print("Completed! totally {} instances".format(total))
-
-
-
+    main()

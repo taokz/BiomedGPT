@@ -135,11 +135,16 @@ class UnifyDataset(OFADataset):
         keep_ratio=0.0,
         mask_length="span-poisson",
         poisson_lambda=3.0,
-        replace_length=1
+        replace_length=1,
+        max_source_positions=1024,
+        max_target_positions=1024
     ):
         super().__init__(split, dataset, bpe, src_dict, tgt_dict)
         self.max_src_length = max_src_length
         self.max_tgt_length = max_tgt_length
+        # the model accepts at most this many source / decoder-input tokens (longer sequences fail, see #14)
+        self.max_source_positions = max_source_positions
+        self.max_target_positions = max_target_positions
         self.seed = seed
         self.code_dict_size = code_dict_size
         self.num_bins = num_bins
@@ -247,6 +252,24 @@ class UnifyDataset(OFADataset):
             negative_caption = random.choice(self.all_caption_list)
         return negative_caption
 
+    def encode_verification_prompt(self, question, answer):
+        """Encode the answer verification prompt. Only if it does not fit into the source positions (with bos and
+        eos), the answer is cut word by word from the end until it does; otherwise the prompt is unchanged."""
+        template = ' what is the answer to question " {} ". is " {} "?'
+        limit = self.max_source_positions - 2
+        item = self.encode_text(template.format(question, answer))
+        if len(item) <= limit:
+            return item
+        words = str(answer).split()
+        lo, hi = 0, len(words)  # largest number of answer words that fits
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if len(self.encode_text(template.format(question, " ".join(words[:mid])))) <= limit:
+                lo = mid
+            else:
+                hi = mid - 1
+        return self.encode_text(template.format(question, " ".join(words[:lo])))
+
     def get_negative_answer(self, answer, conf):
         prob = random.random()
         if conf > (prob + 0.1) and answer in self.ans2type_dict:
@@ -285,12 +308,11 @@ class UnifyDataset(OFADataset):
             answer = max(ref_dict, key=ref_dict.get)
             conf = ref_dict[answer]
             src_item = self.encode_text(" {}".format(question))
-            tgt_item = self.encode_text(" {}".format(answer))
+            # only answers too long for the model are cut (decoder input = bos + answer), see #14
+            tgt_item = self.encode_text(" {}".format(answer), length=self.max_target_positions - 1)
             conf = torch.tensor([conf])
-            pos_src_item = self.encode_text(' what is the answer to question " {} ". is " {} "?'.format(question, answer))
-            neg_src_item = self.encode_text(
-                ' what is the answer to question " {} ". is " {} "?'.format(question, self.get_negative_answer(answer, conf))
-            )
+            pos_src_item = self.encode_verification_prompt(question, answer)
+            neg_src_item = self.encode_verification_prompt(question, self.get_negative_answer(answer, conf))
         elif type == 'visual_grounding':
             conf = torch.tensor([1.0])
             w, h = image.size

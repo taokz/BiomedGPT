@@ -140,6 +140,8 @@ class UnifyTask(OFATask):
             self.tgt_dict,
             max_src_length=self.cfg.max_src_length,
             max_tgt_length=self.cfg.max_tgt_length,
+            max_source_positions=self.cfg.max_source_positions,
+            max_target_positions=self.cfg.max_target_positions,
             seed=self.cfg.pretrain_seed,
             code_dict_size=self.cfg.code_dict_size,
             num_bins=self.cfg.num_bins,

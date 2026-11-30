@@ -8,12 +8,13 @@
 
 Which layer / pooling (see `BiomedGPT.get_image_embedding` in biomedgpt/model.py): the final encoder output
 (after the last LayerNorm) averaged over the image patch tokens; text embeddings average the final encoder output over
-the text tokens (bos/eos included, pads excluded). Both live in the same space because the encoder processes image
-patches and text tokens jointly through the same layers. Vectors are L2-normalised; similarity is cosine.
+the text tokens (bos/eos included, pads excluded). Vectors are L2-normalised; similarity is cosine. BiomedGPT was not
+trained contrastively, so image and text embeddings are not aligned: compare images with images.
 
 3D: a volume is embedded slice by slice (2D, the model is 2D-only) and the per-slice embeddings are aggregated with
-the element-wise **median** (default, as MedImageInsight reports for CT), **mean** or **max**; the result is
-re-normalised. All CPU-friendly; batches slices to bound memory.
+the element-wise **median** (default), **mean** or **max**; the result is re-normalised. The median follows
+MedImageInsight's choice for 3D CT retrieval (arXiv 2410.06542, Sec. 3.2.5); it has not been evaluated with BiomedGPT.
+All CPU-friendly; batches slices to bound memory.
 """
 
 from __future__ import annotations

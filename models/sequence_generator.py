@@ -402,6 +402,9 @@ class SequenceGenerator(nn.Module):
                 lprobs[:, self.eos + 1 :] = -math.inf
                 if self.ignore_eos:
                     lprobs[:, self.eos] = 1
+                # a constraint trie can forbid eos here (e.g. right after a decoder prompt that ends near max_len);
+                # allow it so that the hypothesis is truncated instead of never finishing
+                lprobs[:, self.eos].masked_fill_(lprobs[:, self.eos].eq(-math.inf), 0.0)
 
             # Record attention scores, only support avg_attn_scores is a Tensor
             if avg_attn_scores is not None:

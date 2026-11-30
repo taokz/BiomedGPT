@@ -22,6 +22,7 @@ from data.mm_data.vqa_gen_dataset import VqaGenDataset
 from data import data_utils
 from tasks.ofa_task import OFAConfig, OFATask
 from utils.trie import Trie
+from utils.vqa_score import vqa_answer_score
 
 logger = logging.getLogger(__name__)
 
@@ -267,7 +268,7 @@ class VqaGenTask(OFATask):
             else:
                 raise NotImplementedError("Error: Unknown inference type encountered.")
 
-        scores = [ref_dict.get(hyp, 0) for ref_dict, hyp in zip(sample['ref_dict'], hyps)]
+        scores = [vqa_answer_score(ref_dict, hyp) for ref_dict, hyp in zip(sample['ref_dict'], hyps)]
         logging_output["_vqa_score_sum"] = sum(scores)
         logging_output["_vqa_cnt"] = len(scores)
 

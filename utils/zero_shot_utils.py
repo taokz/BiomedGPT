@@ -9,6 +9,7 @@ import math
 import torch
 
 from data import data_utils
+from utils.vqa_score import vqa_answer_score
 
 
 def get_symbols_to_strip_from_output(generator):
@@ -116,7 +117,7 @@ def eval_snli_ve(task, generator, models, sample, **kwargs):
     predicts = valid_result.argmax(1).tolist()
     hyps = [task.index2ans[predict_index] for predict_index in predicts]
     results = [{"uniq_id": id, "answer": hyp} for id, hyp in zip(sample["id"].tolist(), hyps)]
-    scores = [ref_dict.get(hyp, 0) for ref_dict, hyp in zip(sample['ref_dict'], hyps)]
+    scores = [vqa_answer_score(ref_dict, hyp) for ref_dict, hyp in zip(sample['ref_dict'], hyps)]
     return results, scores
 
 
@@ -126,7 +127,7 @@ def eval_vqa_gen(task, generator, models, sample, **kwargs):
     for i, sample_id in enumerate(sample["id"].tolist()):
         detok_hypo_str = decode_fn(hypos[i][0]["tokens"], task.tgt_dict, task.bpe, generator)
         results.append({"question_id": sample_id, "answer": detok_hypo_str.strip()})
-    scores = [ref_dict.get(result['answer'], 0) for ref_dict, result in zip(sample['ref_dict'], results)]
+    scores = [vqa_answer_score(ref_dict, result['answer']) for ref_dict, result in zip(sample['ref_dict'], results)]
     return results, scores
 
 

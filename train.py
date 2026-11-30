@@ -46,6 +46,9 @@ from omegaconf import DictConfig, OmegaConf
 
 from utils import checkpoint_utils
 from trainer import Trainer
+from utils.fairseq_check import check_fairseq
+
+check_fairseq()
 
 
 def main(cfg: FairseqConfig) -> None:

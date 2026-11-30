@@ -19,6 +19,9 @@ from omegaconf import DictConfig, open_dict
 from utils import checkpoint_utils
 from utils.eval_utils import eval_step, merge_results
 from utils.zero_shot_utils import zero_shot_step
+from utils.fairseq_check import check_fairseq
+
+check_fairseq()
 
 # tasks that zero_shot_step can evaluate
 ZERO_SHOT_TASKS = {"vqa_gen", "refcoco", "snli_ve"}

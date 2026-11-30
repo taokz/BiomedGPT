@@ -112,7 +112,6 @@ for dataset in ${DatasetArray[@]}; do
                 --fixed-validation-seed=9 \
                 --keep-last-epochs=1 \
                 --save-interval=1 --validate-interval=1 \
-                --max-update=${total_num_updates} \
                 --best-checkpoint-metric=score --maximize-best-checkpoint-metric \
                 --max-src-length=${max_src_length} \
                 --max-tgt-length=${max_tgt_length} \
